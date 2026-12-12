@@ -45,6 +45,16 @@ function normalizeDate(value: unknown): string {
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
+/**
+ * The OJT is keyed by Internet ID (e.g. "bisha015"), but W2W's "Employee ID"
+ * is usually the numeric student ID. The email's local part is the Internet
+ * ID, so prefer that and fall back to Employee ID.
+ */
+function internetId(email: string, employeeId: string): string {
+    const local = email.split("@")[0]?.trim().toLowerCase();
+    return local || employeeId.toLowerCase();
+}
+
 export function parseSchedule(
     buffer: ArrayBuffer,
     fileName: string,
@@ -109,14 +119,15 @@ export function parseSchedule(
             continue;
 
         const position = get(c.position);
+        const email = get(c.email);
         rows.push({
             rowIndex: r - 1,
             excelRow: r + 1,
             position,
             firstName: first,
             lastName: get(c.last),
-            id: get(c.id).toLowerCase(),
-            email: get(c.email),
+            id: internetId(email, get(c.id)),
+            email,
             date,
             start,
             end,
